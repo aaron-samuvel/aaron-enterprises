@@ -29,7 +29,7 @@ Copy-Item .env.example .env
 docker compose up --build
 ```
 
-The API listens on `http://localhost:8080`; PostgreSQL is bound to loopback. Liveness and readiness are available at `/livez` and `/readyz`. Prometheus is on port `8081`, bound to loopback in Compose. Do not expose that management port publicly.
+The API listens on `http://localhost:8080`; PostgreSQL is bound to loopback. Liveness and readiness are available at `/livez` and `/readyz`. Prometheus is on port `8081`, published only on host loopback in Compose. The management server itself defaults to `127.0.0.1`; Compose sets `MANAGEMENT_ADDRESS=0.0.0.0` inside the container so its loopback-only host port mapping can reach it. Do not expose that management port publicly.
 
 Run the fast tests with `mvn test`. Run PostgreSQL integration tests with Docker available using `mvn verify -Pintegration-tests`.
 
@@ -37,7 +37,7 @@ Run the fast tests with `mvn test`. Run PostgreSQL integration tests with Docker
 
 The API is stateless and can run as multiple replicas behind a load balancer. Use managed PostgreSQL with backups and point-in-time recovery, TLS between services, a secret manager, and an ingress/CDN that applies request and connection rate limits. The DB pool must be sized against the total replica count: reserve connections for operations and other services before setting `replicas × DB_POOL_MAX`.
 
-Keep port `8081` on a private monitoring network. Configure the frontend origin in `CORS_ALLOWED_ORIGINS`; leave the default only for local development. Use the health probes for orchestration and scrape Prometheus only from trusted infrastructure. Tune Tomcat threads, connection limits, and pool sizes from load-test results for the chosen deployment size rather than treating the defaults as capacity guarantees.
+Keep port `8081` on a private monitoring network. The management server binds to `127.0.0.1` by default; set `MANAGEMENT_ADDRESS` to the private monitoring interface address when a separate scraper needs to connect, and enforce network access controls at the host or platform. Do not use `0.0.0.0` unless the platform prevents public access to the management port. Configure the frontend origin in `CORS_ALLOWED_ORIGINS`; leave the default only for local development. Use the health probes for orchestration and scrape Prometheus only from trusted infrastructure. Tune Tomcat threads, connection limits, and pool sizes from load-test results for the chosen deployment size rather than treating the defaults as capacity guarantees.
 
 ## Still required before this becomes the live commerce backend
 

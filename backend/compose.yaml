@@ -23,6 +23,7 @@ services:
     environment:
       PORT: 8080
       MANAGEMENT_PORT: 8081
+      MANAGEMENT_ADDRESS: 0.0.0.0
       DATABASE_URL: ${DATABASE_URL:?Set DATABASE_URL in backend/.env}
       DATABASE_USERNAME: ${DATABASE_USERNAME:?Set DATABASE_USERNAME in backend/.env}
       DATABASE_PASSWORD: ${DATABASE_PASSWORD:?Set DATABASE_PASSWORD in backend/.env}
