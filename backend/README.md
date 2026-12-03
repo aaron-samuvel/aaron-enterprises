@@ -8,6 +8,7 @@ This directory starts the Java backend as a separate service. The existing React
 - Spring MVC REST API, Spring Data JPA, Bean Validation, and Spring Security
 - PostgreSQL with Flyway migrations and Hibernate schema validation
 - Bounded cursor pagination for catalog reads
+- Bounded per-instance Caffeine caches for catalog pages and product lookups
 - Actuator health probes and Prometheus metrics on a separate management port
 - Embedded Apache Tomcat with bounded threads/connections and graceful shutdown
 - Non-root container image and Docker Compose for local development
@@ -19,6 +20,8 @@ This directory starts the Java backend as a separate service. The existing React
 `GET /api/v1/products/{slug}` returns one published product. Unknown or unpublished slugs return `404` using an RFC 9457 problem response. Public catalog responses are cacheable for 30 seconds. Writes are denied; an administrative identity and authorization flow must be designed before product mutation endpoints are added.
 
 The API permits only catalog reads and health probes. CORS origins are explicitly configured through `CORS_ALLOWED_ORIGINS`, without credentials or wildcard origins.
+
+Catalog pages and product lookups use separate per-instance Caffeine caches. Each cache is limited by `CATALOG_CACHE_MAX_ENTRIES` (256 entries by default) and entries expire after `CATALOG_CACHE_TTL` (20 seconds by default). Tune these values against heap and load-test data. Cache contents are not shared or invalidated across replicas, so use this only for read-heavy catalog responses; never rely on the cache for order or inventory correctness. Catalog edits can remain stale for up to the cache TTL plus the public HTTP cache lifetime (currently 30 seconds).
 
 ## Run locally
 
@@ -35,7 +38,7 @@ Run the fast tests with `mvn test`. Run PostgreSQL integration tests with Docker
 
 ## Deployment and scaling requirements
 
-The API is stateless and can run as multiple replicas behind a load balancer. Use managed PostgreSQL with backups and point-in-time recovery, TLS between services, a secret manager, and an ingress/CDN that applies request and connection rate limits. The DB pool must be sized against the total replica count: reserve connections for operations and other services before setting `replicas × DB_POOL_MAX`.
+The API is stateless and can run as multiple replicas behind a load balancer. Use managed PostgreSQL with backups and point-in-time recovery, TLS between services, a secret manager, and an ingress/CDN that applies request and connection rate limits. The DB pool must be sized against the total replica count: reserve connections for operations and other services before setting `replicas × DB_POOL_MAX`. Cache entry limits apply per replica, so account for aggregate memory use when scaling out.
 
 Keep port `8081` on a private monitoring network. The management server binds to `127.0.0.1` by default; set `MANAGEMENT_ADDRESS` to the private monitoring interface address when a separate scraper needs to connect, and enforce network access controls at the host or platform. Do not use `0.0.0.0` unless the platform prevents public access to the management port. Configure the frontend origin in `CORS_ALLOWED_ORIGINS`; leave the default only for local development. Use the health probes for orchestration and scrape Prometheus only from trusted infrastructure. Tune Tomcat threads, connection limits, and pool sizes from load-test results for the chosen deployment size rather than treating the defaults as capacity guarantees.
 

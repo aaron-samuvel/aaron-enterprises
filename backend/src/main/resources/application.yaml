@@ -1,6 +1,10 @@
 spring:
   application:
     name: aaron-enterprises-api
+  cache:
+    cache-names: catalog-pages,catalog-products
+    caffeine:
+      spec: "maximumSize=${CATALOG_CACHE_MAX_ENTRIES:256},expireAfterWrite=${CATALOG_CACHE_TTL:20s},recordStats"
   datasource:
     url: ${DATABASE_URL}
     username: ${DATABASE_USERNAME}

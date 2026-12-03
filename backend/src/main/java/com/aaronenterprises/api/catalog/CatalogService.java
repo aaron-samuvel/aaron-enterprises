@@ -1,6 +1,7 @@
 package com.aaronenterprises.api.catalog;
 
 import java.util.List;
+import org.springframework.cache.annotation.Cacheable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -15,6 +16,7 @@ public class CatalogService {
         this.products = products;
     }
 
+    @Cacheable("catalog-pages")
     public CatalogPageResponse browse(String query, String category, int limit, String cursor) {
         if (limit < 1 || limit > MAX_PAGE_SIZE) {
             throw new IllegalArgumentException("limit must be between 1 and " + MAX_PAGE_SIZE);
@@ -35,6 +37,7 @@ public class CatalogService {
         return new CatalogPageResponse(visible.stream().map(ProductResponse::from).toList(), nextCursor);
     }
 
+    @Cacheable(cacheNames = "catalog-products", key = "#slug")
     public ProductResponse getPublished(String slug) {
         return products.findBySlugAndPublishedTrue(slug)
             .map(ProductResponse::from)
