@@ -12,14 +12,27 @@ import com.aaronenterprises.api.web.ApiExceptionHandler;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
-import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.springframework.cache.CacheManager;
+import org.springframework.cache.concurrent.ConcurrentMapCacheManager;
+import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Import;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
 @WebMvcTest(CatalogController.class)
-@Import({SecurityConfiguration.class, ApiExceptionHandler.class})
+@Import({SecurityConfiguration.class, ApiExceptionHandler.class, CatalogControllerTest.CacheTestConfiguration.class})
 class CatalogControllerTest {
+
+    @TestConfiguration(proxyBeanMethods = false)
+    static class CacheTestConfiguration {
+
+        @Bean
+        CacheManager cacheManager() {
+            return new ConcurrentMapCacheManager("catalog-pages", "catalog-products");
+        }
+    }
 
     @Autowired
     private MockMvc mvc;
