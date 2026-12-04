@@ -17,11 +17,11 @@ record CatalogCursor(Instant createdAt, UUID id) {
             String decoded = new String(Base64.getUrlDecoder().decode(value), StandardCharsets.UTF_8);
             String[] parts = decoded.split("\\|", -1);
             if (parts.length != 2) {
-                throw new IllegalArgumentException("Invalid catalog cursor");
+                throw new InvalidCatalogRequestException("Invalid catalog cursor");
             }
             return new CatalogCursor(Instant.parse(parts[0]), UUID.fromString(parts[1]));
         } catch (RuntimeException exception) {
-            throw new IllegalArgumentException("Invalid catalog cursor", exception);
+            throw new InvalidCatalogRequestException("Invalid catalog cursor", exception);
         }
     }
 }

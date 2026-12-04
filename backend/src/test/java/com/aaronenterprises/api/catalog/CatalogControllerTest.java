@@ -62,4 +62,14 @@ class CatalogControllerTest {
         mvc.perform(get("/api/v1/products").param("limit", "51"))
             .andExpect(status().isBadRequest());
     }
+
+    @Test
+    void invalidCatalogCursorIsReportedAsBadRequest() throws Exception {
+        when(catalog.browse(null, null, 24, "invalid"))
+            .thenThrow(new InvalidCatalogRequestException("Invalid catalog cursor"));
+
+        mvc.perform(get("/api/v1/products").param("cursor", "invalid"))
+            .andExpect(status().isBadRequest())
+            .andExpect(content().json("{\"detail\":\"The request contains an invalid value.\"}"));
+    }
 }

@@ -1,6 +1,7 @@
 package com.aaronenterprises.api.web;
 
 import com.aaronenterprises.api.catalog.CatalogProductNotFoundException;
+import com.aaronenterprises.api.catalog.InvalidCatalogRequestException;
 import jakarta.validation.ConstraintViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
@@ -16,7 +17,7 @@ public class ApiExceptionHandler {
         return ProblemDetail.forStatusAndDetail(HttpStatus.NOT_FOUND, exception.getMessage());
     }
 
-    @ExceptionHandler({IllegalArgumentException.class, ConstraintViolationException.class, HandlerMethodValidationException.class})
+    @ExceptionHandler({InvalidCatalogRequestException.class, ConstraintViolationException.class, HandlerMethodValidationException.class})
     ProblemDetail handleInvalidRequest(Exception exception) {
         return ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, "The request contains an invalid value.");
     }
