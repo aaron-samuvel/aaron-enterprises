@@ -8,8 +8,14 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import com.github.benmanes.caffeine.cache.Caffeine;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+import java.util.concurrent.TimeUnit;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -97,5 +103,51 @@ class CatalogServiceCacheTest {
 
         verify(products, times(1)).findCatalog("Bearings", null, null, 25);
         verify(products, times(1)).findCatalog("Seals", null, null, 25);
+    }
+
+    @Test
+    void concurrentBrowseMissesShareOneRepositoryLoad() throws Exception {
+        int concurrentRequests = 8;
+        CountDownLatch callersReady = new CountDownLatch(concurrentRequests);
+        CountDownLatch startCallers = new CountDownLatch(1);
+        CountDownLatch repositoryEntered = new CountDownLatch(1);
+        CountDownLatch finishRepository = new CountDownLatch(1);
+        when(products.findCatalog(null, null, null, 25)).thenAnswer(invocation -> {
+            repositoryEntered.countDown();
+            if (!finishRepository.await(5, TimeUnit.SECONDS)) {
+                throw new IllegalStateException("Timed out waiting to release the repository stub.");
+            }
+            return List.of();
+        });
+
+        ExecutorService executor = Executors.newFixedThreadPool(concurrentRequests);
+        List<Future<CatalogPageResponse>> responses = new ArrayList<>();
+        try {
+            for (int index = 0; index < concurrentRequests; index++) {
+                responses.add(executor.submit(() -> {
+                    callersReady.countDown();
+                    if (!startCallers.await(5, TimeUnit.SECONDS)) {
+                        throw new IllegalStateException("Timed out waiting to start concurrent requests.");
+                    }
+                    return catalog.browse(null, null, 24, null);
+                }));
+            }
+
+            assertThat(callersReady.await(5, TimeUnit.SECONDS)).isTrue();
+            startCallers.countDown();
+            assertThat(repositoryEntered.await(5, TimeUnit.SECONDS)).isTrue();
+            Thread.sleep(100);
+            finishRepository.countDown();
+
+            for (Future<CatalogPageResponse> response : responses) {
+                assertThat(response.get(5, TimeUnit.SECONDS)).isEqualTo(new CatalogPageResponse(List.of(), null));
+            }
+        } finally {
+            startCallers.countDown();
+            finishRepository.countDown();
+            executor.shutdownNow();
+        }
+
+        verify(products, times(1)).findCatalog(null, null, null, 25);
     }
 }

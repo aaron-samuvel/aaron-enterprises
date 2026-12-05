@@ -21,7 +21,7 @@ This directory starts the Java backend as a separate service. The existing React
 
 The API permits only catalog reads and health probes. CORS origins are explicitly configured through `CORS_ALLOWED_ORIGINS`, without credentials or wildcard origins.
 
-Catalog pages and product lookups use separate per-instance Caffeine caches. Each cache is limited by `CATALOG_CACHE_MAX_ENTRIES` (256 entries by default) and entries expire after `CATALOG_CACHE_TTL` (20 seconds by default). Tune these values against heap and load-test data. Cache contents are not shared or invalidated across replicas, so use this only for read-heavy catalog responses; never rely on the cache for order or inventory correctness. Catalog edits can remain stale for up to the cache TTL plus the public HTTP cache lifetime (currently 30 seconds).
+Catalog pages and product lookups use separate per-instance Caffeine caches. Each cache is limited by `CATALOG_CACHE_MAX_ENTRIES` (256 entries by default) and entries expire after `CATALOG_CACHE_TTL` (20 seconds by default). Concurrent requests for the same uncached key share one load per instance, reducing database stampedes. Tune these values against heap and load-test data. Cache contents are not shared or invalidated across replicas, so use this only for read-heavy catalog responses; never rely on the cache for order or inventory correctness. Catalog edits can remain stale for up to the cache TTL plus the public HTTP cache lifetime (currently 30 seconds).
 
 ## Run locally
 
