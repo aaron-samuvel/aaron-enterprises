@@ -43,6 +43,8 @@ server:
     mime-types: application/json,text/plain
     min-response-size: 1KB
   tomcat:
+    mbeanregistry:
+      enabled: true
     threads:
       max: ${TOMCAT_MAX_THREADS:64}
       min-spare: ${TOMCAT_MIN_SPARE_THREADS:8}
@@ -73,6 +75,10 @@ management:
       group:
         readiness:
           include: readinessState,db
+  metrics:
+    distribution:
+      slo:
+        http.server.requests: 100ms,250ms,500ms,1s,2s
   info:
     env:
       enabled: false

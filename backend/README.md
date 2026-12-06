@@ -9,7 +9,7 @@ This directory starts the Java backend as a separate service. The existing React
 - PostgreSQL with Flyway migrations and Hibernate schema validation
 - Bounded cursor pagination for catalog reads
 - Bounded per-instance Caffeine caches for catalog pages and product lookups
-- Actuator health probes and Prometheus metrics on a separate management port
+- Actuator health probes, HTTP latency histograms, and Tomcat saturation metrics on a separate management port
 - Embedded Apache Tomcat with bounded threads/connections and graceful shutdown
 - Non-root container image and Docker Compose for local development
 
@@ -40,7 +40,7 @@ Run the fast tests with `mvn test`. Run PostgreSQL integration tests with Docker
 
 The API is stateless and can run as multiple replicas behind a load balancer. Use managed PostgreSQL with backups and point-in-time recovery, TLS between services, a secret manager, and an ingress/CDN that applies request and connection rate limits. The DB pool must be sized against the total replica count: reserve connections for operations and other services before setting `replicas × DB_POOL_MAX`. Cache entry limits apply per replica, so account for aggregate memory use when scaling out.
 
-Keep port `8081` on a private monitoring network. The management server binds to `127.0.0.1` by default; set `MANAGEMENT_ADDRESS` to the private monitoring interface address when a separate scraper needs to connect, and enforce network access controls at the host or platform. Do not use `0.0.0.0` unless the platform prevents public access to the management port. Configure the frontend origin in `CORS_ALLOWED_ORIGINS`; leave the default only for local development. Use the health probes for orchestration and scrape Prometheus only from trusted infrastructure. Tune Tomcat threads, connection limits, and pool sizes from load-test results for the chosen deployment size rather than treating the defaults as capacity guarantees.
+Keep port `8081` on a private monitoring network. The management server binds to `127.0.0.1` by default; set `MANAGEMENT_ADDRESS` to the private monitoring interface address when a separate scraper needs to connect, and enforce network access controls at the host or platform. Do not use `0.0.0.0` unless the platform prevents public access to the management port. Prometheus exposes `tomcat.*` saturation metrics and `http.server.requests` latency buckets at 100 ms, 250 ms, 500 ms, 1 second, and 2 seconds. Use these as initial observation boundaries and refine alert thresholds from measured traffic and service objectives. Configure the frontend origin in `CORS_ALLOWED_ORIGINS`; leave the default only for local development. Use the health probes for orchestration and scrape Prometheus only from trusted infrastructure. Tune Tomcat threads, connection limits, and pool sizes from load-test results for the chosen deployment size rather than treating the defaults as capacity guarantees.
 
 ## Still required before this becomes the live commerce backend
 
