@@ -48,3 +48,22 @@ jobs:
           load: true
           cache-from: type=gha,scope=aaron-enterprises-api
           cache-to: type=gha,scope=aaron-enterprises-api,mode=max,ignore-error=true
+      - name: Check container readiness with PostgreSQL
+        working-directory: backend
+        run: |
+          override="$RUNNER_TEMP/aaron-compose-ci.yaml"
+          cat > "$override" <<'YAML'
+          services:
+            api:
+              image: aaron-enterprises-api:ci
+          YAML
+          compose=(docker compose --project-name aaron-ci --env-file .env.example -f compose.yaml -f "$override")
+          cleanup() {
+            status=$?
+            if [ "$status" -ne 0 ]; then
+              "${compose[@]}" logs --no-color || true
+            fi
+            "${compose[@]}" down --volumes || true
+          }
+          trap cleanup EXIT
+          "${compose[@]}" up --no-build --wait --wait-timeout 120
