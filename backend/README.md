@@ -51,4 +51,15 @@ Keep port `8081` on a private monitoring network. The management server binds to
 - Connect the GitHub Pages frontend to the deployed API and verify error, timeout, retry, and cache behavior.
 - Run load, failover, restore, and security checks against the selected hosting setup.
 
+### Staging catalog load check
+
+Use an isolated staging deployment with synthetic published products, including enough rows to exercise multiple pages and a mix of product names and categories. Record the app replica count, CPU and memory limits, PostgreSQL size, cache settings, and dataset size with each run.
+
+1. Warm up for two minutes at 10 requests per second. Then run at 25 requests per second for five minutes and 50 requests per second for ten minutes. Use a steady request arrival rate and record any requests the load generator could not start.
+2. Mix roughly 70% catalog list requests and 30% product details. Include filtered lists and valid cursors returned by earlier responses. Repeat popular requests while rotating through enough distinct products and filters to exercise database reads. Check response status and expected response fields.
+3. Use provisional pass criteria of p95 latency at or below 500 ms, fewer than 1% failed requests, and zero dropped requests at the target rate. Record results by endpoint. Watch Tomcat busy threads, Hikari pending connections, and cache hit rate to locate saturation.
+4. Return to the warmup rate for two minutes. Check that latency returns near its warmup level and pending database connections drain. Save the workload, measurements, and deployment configuration before changing any settings.
+
+The 50 requests per second target is an initial staging baseline. Set the release target using expected peak traffic and repeat the check on the intended deployment size.
+
 This PR provides a deployable API foundation, not a claim that the site is already operating as a complete production commerce system. No contact details, customer data, or illustrative product data are seeded.
