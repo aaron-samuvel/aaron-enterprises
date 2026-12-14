@@ -65,8 +65,8 @@ export default function ({ items, cursor }) {
   const product = items[Math.floor(iteration / 10) % items.length];
   const slot = iteration % 10;
   if (slot < 3) {
-    const detail = read('/' + encodeURIComponent(product.slug), 'detail');
-    invalidResponse.add(detail?.slug !== product.slug, { endpoint: 'detail' });
+    const detail = read('/' + encodeURIComponent(product.id), 'detail');
+    invalidResponse.add(detail?.id !== product.id, { endpoint: 'detail' });
     return;
   }
   let query = '?limit=50';
