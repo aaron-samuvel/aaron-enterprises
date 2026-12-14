@@ -62,4 +62,12 @@ Use an isolated staging deployment with synthetic published products, including 
 
 The 50 requests per second target is an initial staging baseline. Set the release target using expected peak traffic and repeat the check on the intended deployment size.
 
+From `backend/`, run the [k6 workload](load/catalog.js) against your isolated staging origin with more than 50 synthetic published products:
+
+```sh
+k6 run -e CATALOG_LOAD_CONFIRM=staging -e CATALOG_BASE_URL=https://catalog-staging.example.test load/catalog.js
+```
+
+The script discovers product slugs and a valid cursor before starting. It checks the baseline latency and response failure rate, and fails if any phase drops scheduled requests. Compare the warmup and recovery phases alongside the database metrics when recording results.
+
 This PR provides a deployable API foundation, not a claim that the site is already operating as a complete production commerce system. No contact details, customer data, or illustrative product data are seeded.
